@@ -1,23 +1,51 @@
-# TunnelMan-Game
+# TunnelMan Game
 
-<img width="570" alt="tunnelman demo" src="https://user-images.githubusercontent.com/32945767/44846667-dd27ff00-ac05-11e8-9c2c-5e12cbafbe40.png">
+A C++/OpenGL game, shown here as a class project demo. Dig through the oil field and collect every barrel of oil to finish a level, while avoiding falling boulders and protesters. You start with three lives.
 
-TunnelMan video game created in C++.
+![Gameplay](https://media.giphy.com/media/IRTMxr67Hj9VHCqnym/giphy.gif)
 
-Player has to dig through the dirts to collect as many oils as it can, while avoiding protesters, in order to complete each level.
-To interrupt player's mission, there will be protesters who will follow user and shout at him until user's 
-health points drop zero (in which case player loses a life).
+This repository merges two projects built on the same course framework:
 
-There are three items plyaer can use to help him acheve his mission: golds, water guns, and sonar kits.
+- [kamil0103/TunnelMan-Game](https://github.com/kamil0103/TunnelMan-Game): the game logic (code credited to Jaehyeong Lee, 2018) and the Visual Studio project
+- [Sittiphat/UCLA-CS-32-TunnelMan-Game](https://github.com/Sittiphat/UCLA-CS-32-TunnelMan-Game): the sprites, sounds and Windows DLLs
 
-Player can use drop golds by pressing 'Tab' to bribe protesters to either leave the game or to be stunned for temporary time (it depends what type of protester it is).
+## Controls
 
-If protesters get nearby, player can also shoot water guns to stun protesters, by pressing 'space', in which case, they will if shot sufficiently, will die.
+| Key | Action |
+| --- | --- |
+| Arrow keys, WASD or 8/4/2/6 | Turn, move and dig |
+| Space | Squirt water at protesters |
+| Tab or T | Drop gold to bribe a protester |
+| Z | Use a sonar kit to reveal nearby oil and gold |
+| Esc | Give up this life and restart the level |
+| F / R | Step one tick at a time / resume |
+| Q | Quit |
 
-Lastly, protesters can also use sonar kits by pressing key 'z', which will reveal hidden items buried deep within dirts.
+## Build and run
 
-Player can also press 'f' to freeze the game and 'q' to quit the game prematurely.
+### Linux
 
-This project was completed on August 23rd, 2018.
+Needs CMake, a C++ compiler, freeglut and GLU (Arch/CachyOS: `sudo pacman -S --needed base-devel cmake freeglut glu`).
 
+```
+cmake -B build
+cmake --build build
+cd build && ./TunnelMan
+```
 
+There is no sound on Linux.
+
+### Windows
+
+Open `TunnelMan.vcxproj` in Visual Studio and build **Debug | Win32** (the only configuration with the libraries set up). For sound, copy the irrKlang SDK's headers into an `irrKlang/` folder here; without them the game builds but is silent.
+
+## Credits
+
+TunnelMan began as a programming assignment for UCLA's COM SCI 32 (Introduction to Computer Science II) and has since been used in courses at other universities. This version is adapted from existing work for a class:
+
+- **Assignment, course framework, sprites and sounds:** UCLA COM SCI 32 course materials
+- **Game logic:** based on code by Jaehyeong Lee (2018)
+- **Asset package and Windows DLLs:** from the Sittiphat repository (commits by Jesse Narkmanee)
+- **Libraries:** freeglut and irrKlang, under their own licenses
+
+This repository is for demonstration and has no open-source license. The code and assets belong to their respective authors.

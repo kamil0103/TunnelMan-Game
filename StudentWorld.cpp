@@ -306,8 +306,10 @@ int StudentWorld::move()
 {
 	setGameText();
 
-	if (m_oils.size() == 0)
+	if (m_oils.size() == 0) {
+		playSound(SOUND_FINISHED_LEVEL);
 		return GWSTATUS_FINISHED_LEVEL;
+	}
 
 	if (m_player->isAlive()) {
 		m_player->doSomething();
@@ -316,6 +318,7 @@ int StudentWorld::move()
 	}
 	else 
 	{
+		playSound(SOUND_PLAYER_GIVE_UP);
 		decLives();
 		return GWSTATUS_PLAYER_DIED;
 	}
@@ -332,6 +335,8 @@ int StudentWorld::move()
 
 void StudentWorld::cleanUp()
 {
+	if (m_player == nullptr)				//	nothing initialized, or already cleaned up
+		return;
 
 	for (auto it = m_earthList.begin(); it != m_earthList.end(); ) {
 		for (auto earth_it = (*it).begin(); earth_it != (*it).end(); ) {
@@ -407,6 +412,7 @@ void StudentWorld::cleanUp()
 
 
 	delete m_player;
+	m_player = nullptr;
 }
 
 
@@ -417,9 +423,9 @@ void StudentWorld::setGameText()
 	int healthpts = m_player->geHealthPts();
 	int numOfWater = m_player->getNumOfWaters();
 	int numOfGold = m_player->getnumOfGolds();
-	int numOfOil = m_player->getNumOfOils();
+	int numOfOil = static_cast<int>(m_oils.size());
 	int numOfSonar = m_player->getNumOfSonars();
-	int currScore = m_player->getCurrScore();
+	int currScore = static_cast<int>(getScore());
 
 
 	std::string text = " Lvl: " + std::to_string(getLevel()) + " Lives: " + std::to_string(getLives())
@@ -590,7 +596,7 @@ bool StudentWorld::isEarthBelow(int col, int row) const
 
 bool StudentWorld::isEarthIndex(int col, int row) const
 {
-	if (row < 0 || row > EARTH_HEIGHT || (col >= TUNNEL_START_X && col <= TUNNEL_END_X &&
+	if (col < 0 || col > EARTH_WIDTH || row < 0 || row > EARTH_HEIGHT || (col >= TUNNEL_START_X && col <= TUNNEL_END_X &&
 		row >= TUNNEL_START_Y && row <= TUNNEL_END_Y))
 		return false;
 

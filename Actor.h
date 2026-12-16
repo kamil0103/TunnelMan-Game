@@ -11,6 +11,7 @@
 #include "GraphObject.h"
 #include "GameConstants.h"
 
+#include <string>
 #include <vector>
 
 class StudentWorld;
@@ -216,7 +217,6 @@ private:
 	int direction[4][2] = { {1,0},{ -1,0 }, {0,1}, {0,-1} };
 	std::string dir_path[4] = { "E", "W", "N", "S" };
 	std::string pathToExit;
-	char maze[64][64];
 
 	// HELPER FUNCTIONS //
 
@@ -226,8 +226,7 @@ private:
 	void	checkPerpenPath(int m_col, int m_row, Direction currDir,
 			TunnelMan * player, std::vector<Direction>& dir) const;
 
-	void	FindExitPath(char maze[64][64], int width, int height, int startX, int startY,
-			std::string path, std::string& pathToExit, bool &found, TunnelMan *& player);
+	bool	FindExitPath(int clearance, TunnelMan * player, std::string& path) const;
 
 	int		shouting_interval = 0;
 	bool	leaveOilField = false;
@@ -280,7 +279,6 @@ public:
 	int		getNumOfWaters() const			 { return numOfWater; };
 	int		getnumOfGolds() const			 { return numOfGolds; };
 	int		getNumOfOils() const			 { return numOfOil; };
-	int		getCurrScore() const			 { return currScore; };
 
 	std::vector<Golds*>& getGolds()			 { return m_golds; };
 	std::vector<Squirt*>& getSquirts()		 { return m_squirts; };
@@ -290,7 +288,7 @@ public:
 	void	addOil()						 { numOfOil++; };
 	void	addSonar()						 { numOfSonar += 2; };
 	void	addWater()						 { numOfWater += 5; };
-	void	addScore(int score)				 { currScore += score; };
+	void	addScore(int score);				//	kept in GameWorld so it survives lost lives and new levels
 	void	addGold()						 { numOfGolds++; };
 
 	void	addGolds(int col, int row, bool setting, Actors owner);
@@ -312,7 +310,6 @@ private:
 	int		numOfSonar = 1;
 	int		numOfWater = 5;
 	int		numOfGolds = 0;
-	int		currScore  = 0;
 	int		healthpts  = 100;
 };
 

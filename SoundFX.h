@@ -3,7 +3,15 @@
 
 #include <string>
 
-#if defined(_MSC_VER)
+// The irrKlang SDK headers are not part of this repository. Put them in an
+// irrKlang/ folder to get sound on Windows; without them the game is silent.
+#if defined(_MSC_VER) && defined(__has_include)
+#if __has_include("irrKlang/irrKlang.h")
+#define TUNNELMAN_USE_IRRKLANG
+#endif
+#endif
+
+#if defined(TUNNELMAN_USE_IRRKLANG)
 
 #include "irrKlang/irrKlang.h"
 #pragma comment(lib, "irrKlang.lib")

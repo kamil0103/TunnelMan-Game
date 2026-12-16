@@ -1,6 +1,10 @@
 #include "Actor.h"
 #include "StudentWorld.h"
 
+#include <algorithm>
+#include <queue>
+#include <utility>
+
 //
 //  Actor.cpp
 //
@@ -12,101 +16,68 @@
 
 Protester::Protester(int imageID, int startX, int startY, Direction dir, double size, unsigned int depth) :
 	GameObject(imageID, startX, startY, dir, size, depth)
+{}
+
+// Breadth-first search for the shortest route to the exit at (60, 60).
+// clearance: number of cells per side of the 4x4 sprite that must be free of
+// earth and boulders (4 = whole body, 1 = anchor cell only, 0 = ignore obstacles).
+bool Protester::FindExitPath(int clearance, TunnelMan * player, std::string& path) const
 {
-	memset(maze, '.', sizeof(maze));
-}
+	const int EXIT = 60, N = 61;
+	StudentWorld * Game = player->getWorld();
 
-void Protester::FindExitPath(char maze[64][64], int width, int height, int startX, int startY, 
-	std::string path, std::string& pathToExit, bool &found, TunnelMan *& player)
-{
-	if (found) return;
+	std::vector<int> cameFrom(N * N, -1);			// index of the direction used to enter each square
+	std::queue<std::pair<int, int>> frontier;
 
-	for (int i = 0; i < 4; i++) {
-		int next_x = startX + direction[i][0];
-		int next_y = startY + direction[i][1];
+	const int startX = getX(), startY = getY();
+	cameFrom[startX * N + startY] = 4;				// marks the start
+	frontier.push(std::make_pair(startX, startY));
 
-		if (i == 0) {
-			if (next_x >= 0 && next_x <= width && next_y >= 0 && next_y <= height && !checkForObstacles(next_x+3, next_y, right, player)) {
-				if (maze[next_x][next_y] == '.')
-				{
-					maze[next_x][next_y] = 'X';
-					FindExitPath(maze, width, height, next_x, next_y, path + dir_path[i], pathToExit, found, player);
+	while (!frontier.empty())
+	{
+		int x = frontier.front().first;
+		int y = frontier.front().second;
+		frontier.pop();
 
-					if (!found)
-						maze[next_x][next_y] = '.';
-				}
-				if (next_x == 60 && next_y == 60)
-				{
-					path += dir_path[i];
-					found = true;
-					pathToExit = path;
-				}
-			}	
-		}
-
-		else if (i == 1) {
-			if (next_x >= 0 && next_x <= width && next_y >= 0 && next_y <= height && !checkForObstacles(next_x, next_y, left, player)) {
-				if (maze[next_x][next_y] == '.')
-				{
-					maze[next_x][next_y] = 'X';
-					FindExitPath(maze, width, height, next_x, next_y, path + dir_path[i], pathToExit, found, player);
-
-					if (!found)
-						maze[next_x][next_y] = '.';
-				}
-
-				else if (next_x == 60 && next_y == 60)
-				{
-					path += dir_path[i];
-					found = true;
-					pathToExit = path;
-
-				}
+		if (x == EXIT && y == EXIT)
+		{
+			path.clear();
+			while (cameFrom[x * N + y] != 4)
+			{
+				int d = cameFrom[x * N + y];
+				path += dir_path[d];
+				x -= direction[d][0];
+				y -= direction[d][1];
 			}
+			std::reverse(path.begin(), path.end());
+			return true;
 		}
 
-		if (i == 2) {
-			if (next_x >= 0 && next_x <= width && next_y >= 0 && next_y <= height && !checkForObstacles(next_x, next_y, up, player)) {
-				if (maze[next_x][next_y] == '.')
-				{
-					maze[next_x][next_y] = 'X';
-					FindExitPath(maze, width, height, next_x, next_y, path + dir_path[i], pathToExit, found, player);
+		for (int d = 0; d < 4; d++)
+		{
+			int nx = x + direction[d][0];
+			int ny = y + direction[d][1];
 
-					if (!found)
-						maze[next_x][next_y] = '.';
-				}
+			if (nx < 0 || nx > EXIT || ny < 0 || ny > EXIT || cameFrom[nx * N + ny] != -1)
+				continue;
 
-				else if (next_x == 60 && next_y == 60)
-				{
-					path += dir_path[i];
-					found = true;
-					pathToExit = path;
+			if (clearance > 0 && Game->isWithinRange_Boulder(nx, ny))
+				continue;
 
-				}
-			}
+			bool blocked = false;
+			for (int i = 0; i < clearance && !blocked; i++)
+				for (int j = 0; j < clearance && !blocked; j++)
+					blocked = Game->isEarthIndex(nx+i, ny+j) && Game->getEarth()[nx+i][ny+j];
+
+			if (blocked)
+				continue;
+
+			cameFrom[nx * N + ny] = d;
+			frontier.push(std::make_pair(nx, ny));
 		}
-
-		if (i == 3) {
-			if (next_x >= 0 && next_x <= width && next_y >= 0 && next_y <= height && !checkForObstacles(next_x, next_y-3, down, player)) {
-				if (maze[next_x][next_y] == '.')
-				{
-					maze[next_x][next_y] = 'X';
-					FindExitPath(maze, width, height, next_x, next_y, path + dir_path[i], pathToExit, found, player);
-
-					if (!found)
-						maze[next_x][next_y] = '.';
-				}
-
-				else if (next_x == 60 && next_y == 60)
-				{
-					path += dir_path[i];
-					found = true;
-					pathToExit = path;
-				}
-			}
-		}
-
 	}
+
+	return false;
 }
 
 
@@ -291,6 +262,12 @@ void Protester::pickNewDirection(TunnelMan * player)
 	Direction newDir;
 	bool rightDir;
 
+	// A boulder can land next to a protester and block every direction; stay put
+	// for now instead of looping forever.
+	if (!Game->isValidSpotToMove(getX()+1, getY()) && !Game->isValidSpotToMove(getX()-1, getY()) &&
+		!Game->isValidSpotToMove(getX(), getY()+1) && !Game->isValidSpotToMove(getX(), getY()-1))
+		return;
+
 	do
 	{
 		rightDir = true;
@@ -334,11 +311,13 @@ void Protester::pickNewDirection(TunnelMan * player)
 void Protester::GoToExit(TunnelMan * player)
 {
 	if (getPathToExit() == "") {
-		std::string input;
 		std::string exitPath;
-		bool found = false;
 
-		FindExitPath(maze, 60, 60, getX(), getY(), input, exitPath, found, player);
+		// Prefer a route with room for the whole sprite, then squeeze past
+		// earth, and as a last resort (e.g. walled in by a boulder) ignore obstacles.
+		if (!FindExitPath(4, player, exitPath) && !FindExitPath(1, player, exitPath))
+			FindExitPath(0, player, exitPath);
+
 		setPathToExit(exitPath);
 	}
 	else
@@ -381,20 +360,24 @@ void Protester::GoToExit(TunnelMan * player)
 bool Protester::checkForObstacles(int col, int row, Direction dir, TunnelMan * player) const
 {
 	StudentWorld * Game = player->getWorld();
-	BoulderContainer &Boulder = player->getWorld()->getBoulders();
 
-	BoulderContainer::const_iterator iter = Boulder.begin();
+	auto boulderAt = [Game](int x, int y) {
+		for (const Boulder * b : Game->getBoulders())
+			if (b->getX() == x && b->getY() == y)
+				return true;
+		return false;
+	};
 
 	switch (dir)
 	{
 	case right: case left:
 		for (int j = 0; j < 4; j++)
-			if (((*iter)->getX() == col && (*iter)->getY() == row + j) || (Game->isEarthIndex(col, row+j) && Game->getEarth()[col][row+j]))
+			if (boulderAt(col, row+j) || (Game->isEarthIndex(col, row+j) && Game->getEarth()[col][row+j]))
 				return true;
 
 	case up: case down:
 		for (int j = 0; j < 4; j++)
-			if (((*iter)->getX() == col + j && (*iter)->getY() == row) || (Game->isEarthIndex(col+j, row) && Game->getEarth()[col+j][row]))
+			if (boulderAt(col+j, row) || (Game->isEarthIndex(col+j, row) && Game->getEarth()[col+j][row]))
 				return true;
 	}
 
@@ -925,7 +908,7 @@ void Squirt::doSomething(TunnelMan * player)
 
 void TunnelMan::doSomething()
 {
-	if (healthpts == 0) {
+	if (healthpts <= 0) {
 		setDead();
 		return;
 	}
@@ -991,10 +974,20 @@ void TunnelMan::doSomething()
 
 		case KEY_PRESS_TAB:
 			init_Golds();
+			break;
+
+		case KEY_PRESS_ESCAPE:						//	Give up this life and restart the level
+			setDead();
+			return;
 		}
 	}
 
 	getWorld()->dig_Earth();
+}
+
+void TunnelMan::addScore(int score)
+{
+	getWorld()->increaseScore(score);
 }
 
 void TunnelMan::init_Golds()

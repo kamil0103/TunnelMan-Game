@@ -43,7 +43,7 @@ public:
 
 	StudentWorld(std::string assetDir)
 		: GameWorld(assetDir) {}
-	virtual ~StudentWorld() {};
+	virtual ~StudentWorld() { cleanUp(); };
 
 	virtual int init();
 	virtual int move();
@@ -117,7 +117,7 @@ private:
 	bool    isWithinEarth(int col, int row) const;
 
 	EarthContainer		m_earthList;
-	TunnelMan *			m_player;
+	TunnelMan *			m_player = nullptr;
 	BoulderContainer	m_boulders;
 	OilContainer		m_oils;
 	WaterContainer		m_waters;
