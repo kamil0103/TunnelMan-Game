@@ -9,6 +9,12 @@ This repository merges two projects built on the same course framework:
 - [kamil0103/TunnelMan-Game](https://github.com/kamil0103/TunnelMan-Game): the game logic (code credited to Jaehyeong Lee, 2018) and the Visual Studio project
 - [Sittiphat/UCLA-CS-32-TunnelMan-Game](https://github.com/Sittiphat/UCLA-CS-32-TunnelMan-Game): the sprites, sounds and Windows DLLs
 
+## Documentation and browser version
+
+[Technical guide · Guía técnica](docs/TunnelMan.md) covers the C++ implementation, worked examples and checks for each mechanic. It was written from this fork for the COMP SCI 30 retrospective.
+
+The [web branch](https://github.com/kamil0103/TunnelMan-Game/tree/web) contains the standalone browser edition. Download `TunnelMan.html` and open it in a browser with WebAssembly support. Append `#es` for Spanish. The credits below apply to both editions.
+
 ## Controls
 
 | Key | Action |
